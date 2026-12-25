@@ -50,7 +50,13 @@ public final class KeybindHarmonyForge {
 
     private static boolean isClient() {
         try {
-            Object dist = Class.forName("net.minecraftforge.fml.loading.FMLEnvironment").getField("dist").get(null);
+            Class<?> env = Class.forName("net.minecraftforge.fml.loading.FMLEnvironment");
+            Object dist;
+            try {
+                dist = env.getMethod("getDist").invoke(null);
+            } catch (NoSuchMethodException e) {
+                dist = env.getField("dist").get(null);
+            }
             return "CLIENT".equals(((Enum<?>) dist).name());
         } catch (ReflectiveOperationException e) {
             return true;

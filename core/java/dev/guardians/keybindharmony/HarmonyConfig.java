@@ -148,7 +148,7 @@ public final class HarmonyConfig {
         if (s == null) return fallback;
         try {
             float v = Float.parseFloat(s.trim());
-            return Float.isNaN(v) ? fallback : Math.max(min, Math.min(max, v));
+            return !Float.isFinite(v) ? fallback : Math.max(min, Math.min(max, v));
         } catch (NumberFormatException e) {
             return fallback;
         }
