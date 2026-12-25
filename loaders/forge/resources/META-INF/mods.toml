@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[${loaderMin},)"
+license = "MIT"
+
+[[mods]]
+modId = "keybind_harmony"
+version = "${version}"
+displayName = "Keybind Harmony"
+authors = "TG"
+logoFile = "assets/keybind_harmony/icon.png"
+displayTest = "IGNORE_ALL_VERSION"
+description = '''One key, many actions: hold the key, scroll to pick an action, let go to run it. Inspired by KeybindsGalore.'''
+
+[[dependencies.keybind_harmony]]
+modId = "forge"
+mandatory = true
+versionRange = "[${loaderMin},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.keybind_harmony]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${tomlRange}"
+ordering = "NONE"
+side = "CLIENT"

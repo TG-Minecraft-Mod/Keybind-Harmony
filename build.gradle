@@ -1,0 +1,53 @@
+// One code base for Minecraft 1.12.2 to 26.4.1 on Fabric, Quilt, Forge and NeoForge.
+// The work is done by tools/java (plain Java): it downloads each Minecraft version it compiles against,
+// compiles core + mc/<era> + loaders/<loader>, renames to each loader's names and checks every jar
+// against every Minecraft release it says it supports.
+//   .\gw.ps1 jars     -> jars\*.jar, then the check
+//   .\gw.ps1 checkJars -> only the check
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+// Downloads and build files go to build/, or to the folder named in KEYBIND_HARMONY_DATA.
+def data = System.getenv('KEYBIND_HARMONY_DATA')
+if (data) layout.buildDirectory = file("${data}/build-tools")
+
+sourceSets.main.java.srcDirs = ['tools/java']
+
+dependencies {
+    implementation 'net.fabricmc:tiny-remapper:0.15.0'
+    implementation 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'org.ow2.asm:asm:9.11'
+    implementation 'org.ow2.asm:asm-tree:9.11'
+    implementation 'org.ow2.asm:asm-commons:9.11'
+    implementation 'org.ow2.asm:asm-util:9.11'
+    implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'org.apache.logging.log4j:log4j-api:2.8.1'
+}
+
+// Prints the class path, to run Build without Gradle.
+tasks.register('toolPath') {
+    dependsOn 'classes'
+    def cp = sourceSets.main.runtimeClasspath
+    def out = file("${layout.buildDirectory.get().asFile}/classpath.txt")
+    doLast { out.text = cp.asPath }
+}
+
+def tool = { String name, String what, List<String> extra ->
+    tasks.register(name, JavaExec) {
+        group = 'build'
+        description = what
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = 'Build'
+        maxHeapSize = '4g'
+        args = [projectDir.path, project.mod_version] + extra + (project.findProperty('only') ?: '').toString().split(',').findAll()
+    }
+}
+tool('jars', 'Builds and checks all jars.', ['build', 'check'])
+tool('checkJars', 'Checks the jars against every Minecraft release they support.', ['check'])

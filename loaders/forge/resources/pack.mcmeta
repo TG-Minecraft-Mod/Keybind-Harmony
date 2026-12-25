@@ -1,0 +1,8 @@
+{
+  "pack": {
+    "description": "Keybind Harmony",
+    "pack_format": ${packFormat},
+    ${supportedFormats}"min_format": ${packFormat},
+    "max_format": 999
+  }
+}

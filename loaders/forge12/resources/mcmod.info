@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "keybind_harmony",
+    "name": "Keybind Harmony",
+    "description": "One key, many actions: hold the key, scroll to pick an action, let go to run it. Inspired by KeybindsGalore.",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "authorList": ["TG"],
+    "logoFile": "assets/keybind_harmony/icon.png"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "keybind_harmony",
+  "version": "${version}",
+  "name": "Keybind Harmony",
+  "description": "One key, many actions: hold the key, scroll to pick an action, let go to run it. Inspired by KeybindsGalore.",
+  "authors": ["TG"],
+  "license": "MIT",
+  "icon": "assets/keybind_harmony/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.guardians.keybindharmony.fabric.KeybindHarmonyFabric"],
+    "modmenu": [
+      {
+        "adapter": "keybind_harmony_modmenu",
+        "value": "dev.guardians.keybindharmony.fabric.ModMenuEntry"
+      }
+    ]
+  },
+  "languageAdapters": {
+    "keybind_harmony_modmenu": "dev.guardians.keybindharmony.fabric.ModMenuAdapter"
+  },
+  "mixins": ["keybind_harmony.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.11.3",
+    "minecraft": "${fabricRange}",
+    "java": ">=8"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

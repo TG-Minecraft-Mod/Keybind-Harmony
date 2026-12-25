@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.7",
+  "package": "dev.guardians.keybindharmony.mc.mixin",
+  "plugin": "dev.guardians.keybindharmony.mc.MixinPlugin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "KeyMappingAccessor",
+    "KeyMappingMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

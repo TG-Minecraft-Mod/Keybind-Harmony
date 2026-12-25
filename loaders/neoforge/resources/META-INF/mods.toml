@@ -1,0 +1,31 @@
+# Read by NeoForge for Minecraft 1.20.2 to 1.20.4 only.
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "keybind_harmony"
+version = "${version}"
+displayName = "Keybind Harmony"
+authors = "TG"
+logoFile = "assets/keybind_harmony/icon.png"
+description = '''One key, many actions: hold the key, scroll to pick an action, let go to run it. Inspired by KeybindsGalore.'''
+
+[[mixins]]
+config = "keybind_harmony.mixins.json"
+
+[[dependencies.keybind_harmony]]
+modId = "neoforge"
+type = "required"
+mandatory = true
+versionRange = "[${loaderMin},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.keybind_harmony]]
+modId = "minecraft"
+type = "required"
+mandatory = true
+versionRange = "${tomlRange}"
+ordering = "NONE"
+side = "CLIENT"
