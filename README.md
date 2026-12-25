@@ -4,6 +4,26 @@ Put several actions on one key. Hold it, scroll to the action you want, then let
 
 A client-side Minecraft mod for Fabric, Quilt, Forge and NeoForge, from 1.12.2 to 26.4.1.
 
+## Screenshots
+
+![Scroll to choose](docs/images/gallery-3-scroll.png)
+*Scroll to choose — the mouse wheel moves through the list while the hotbar stays put.*
+
+![Share one key](docs/images/gallery-1-share-key.png)
+*Share one key — several actions set to G in the normal Key Binds screen.*
+
+![Hold the key](docs/images/gallery-2-hold.png)
+*Hold the key — the list of actions opens beside the crosshair.*
+
+![Let go to run it](docs/images/gallery-4-release.png)
+*Let go to run it — Toggle Perspective was picked, so the camera moved to third person.*
+
+![Make it yours](docs/images/gallery-5-settings.png)
+*Make it yours — size, opacity and colours, with a live preview.*
+
+![Put it anywhere](docs/images/gallery-6-move.png)
+*Put it anywhere — drag the list to its new place and scroll to resize it.*
+
 ## Install
 
 1. Download the JAR that matches your loader and Minecraft version from [Releases](../../releases).
