@@ -1,7 +1,6 @@
 package dev.guardians.keybindharmony.mc;
 
 import dev.guardians.keybindharmony.HarmonyPanel;
-import dev.guardians.keybindharmony.KeybindHarmony;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -22,15 +21,9 @@ final class Settings26_3 extends Screen {
         panel.resize(width, height);
     }
 
-    /** Without the blur of newer versions: the list is placed on the picture behind this screen. */
+    /** HarmonyPanel draws its own full-screen backdrop without blur. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        if (KeybindHarmony.platform().inWorld()) {
-            g.fill(0, 0, width, height, 0x90101010);
-        } else {
-            super.extractBackground(g, mouseX, mouseY, partialTick);
-        }
-    }
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {

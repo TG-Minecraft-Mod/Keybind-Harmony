@@ -530,9 +530,14 @@ public final class HarmonyPanel {
 
     private String fit(String s, int max) {
         if (p.textWidth(s) <= max) return s;
-        int n = s.length();
-        while (n > 0 && p.textWidth(s.substring(0, n) + "...") > max) n--;
-        return s.substring(0, n).trim() + "...";
+        if (p.textWidth("...") > max) return "";
+        int lo = 0, hi = s.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (p.textWidth(s.substring(0, mid) + "...") <= max) lo = mid;
+            else hi = mid - 1;
+        }
+        return s.substring(0, lo).trim() + "...";
     }
 
     // ---- widgets ----

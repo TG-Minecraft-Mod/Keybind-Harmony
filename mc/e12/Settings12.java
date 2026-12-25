@@ -20,7 +20,6 @@ final class Settings12 extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
         panel.render(new Surface12(), mouseX, mouseY);
     }
 

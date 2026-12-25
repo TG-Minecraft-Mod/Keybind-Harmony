@@ -2,10 +2,10 @@ package dev.guardians.keybindharmony;
 
 /** Rounded boxes and colour helpers built only from filled rectangles. */
 final class Shapes {
-    // Corner insets for radius 6, 4 and 3.
-    private static final int[] INSET_6 = {4, 2, 1, 1, 0, 0};
-    private static final int[] INSET_4 = {2, 1, 1, 0};
-    private static final int[] INSET_3 = {2, 1, 0};
+    // Non-zero corner insets for radius 6, 4 and 3; trailing 0 rows merge into the centre fill.
+    private static final int[] INSET_6 = {4, 2, 1, 1};
+    private static final int[] INSET_4 = {2, 1, 1};
+    private static final int[] INSET_3 = {2, 1};
 
     private Shapes() {}
 
@@ -17,12 +17,15 @@ final class Shapes {
         if ((color >>> 24) == 0 || x2 <= x1 || y2 <= y1) return;
         int[] insets = insetsFor(r);
         int rad = Math.min(insets.length, (y2 - y1) / 2);
-        for (int i = 0; i < rad; i++) {
+        for (int i = 0; i < rad; ) {
             int in = insets[i];
+            int run = 1;
+            while (i + run < rad && insets[i + run] == in) run++;
             if (x1 + in < x2 - in) {
-                g.fill(x1 + in, y1 + i, x2 - in, y1 + i + 1, color);
-                g.fill(x1 + in, y2 - 1 - i, x2 - in, y2 - i, color);
+                g.fill(x1 + in, y1 + i, x2 - in, y1 + i + run, color);
+                g.fill(x1 + in, y2 - i - run, x2 - in, y2 - i, color);
             }
+            i += run;
         }
         if (y1 + rad < y2 - rad) g.fill(x1, y1 + rad, x2, y2 - rad, color);
     }
@@ -35,13 +38,19 @@ final class Shapes {
         int topIn = insets[0];
         g.fill(x1 + topIn, y1, x2 - topIn, y1 + 1, color);
         g.fill(x1 + topIn, y2 - 1, x2 - topIn, y2, color);
-        for (int i = 1; i < rad; i++) {
+        for (int i = 1; i < rad; ) {
             int in = insets[i];
             int span = Math.max(1, insets[i - 1] - in);
-            g.fill(x1 + in, y1 + i, x1 + in + span, y1 + i + 1, color);
-            g.fill(x2 - in - span, y1 + i, x2 - in, y1 + i + 1, color);
-            g.fill(x1 + in, y2 - 1 - i, x1 + in + span, y2 - i, color);
-            g.fill(x2 - in - span, y2 - 1 - i, x2 - in, y2 - i, color);
+            int run = 1;
+            while (i + run < rad && insets[i + run] == in
+                    && Math.max(1, insets[i + run - 1] - insets[i + run]) == span) {
+                run++;
+            }
+            g.fill(x1 + in, y1 + i, x1 + in + span, y1 + i + run, color);
+            g.fill(x2 - in - span, y1 + i, x2 - in, y1 + i + run, color);
+            g.fill(x1 + in, y2 - i - run, x1 + in + span, y2 - i, color);
+            g.fill(x2 - in - span, y2 - i - run, x2 - in, y2 - i, color);
+            i += run;
         }
         if (y1 + rad < y2 - rad) {
             g.fill(x1, y1 + rad, x1 + 1, y2 - rad, color);

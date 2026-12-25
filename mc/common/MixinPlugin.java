@@ -1,10 +1,12 @@
 package dev.guardians.keybindharmony.mc;
 
 import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -20,7 +22,7 @@ public final class MixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return true;
+        return MixinEnvironment.getCurrentEnvironment().getSide() != MixinEnvironment.Side.SERVER;
     }
 
     @Override
@@ -28,6 +30,9 @@ public final class MixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
+        if (MixinEnvironment.getCurrentEnvironment().getSide() == MixinEnvironment.Side.SERVER) {
+            return Collections.emptyList();
+        }
         String[] era = GameVersion.eraOf(GameVersion.running());
         return Arrays.asList(era).subList(2, era.length);
     }

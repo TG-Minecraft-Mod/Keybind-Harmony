@@ -21,7 +21,6 @@ final class Settings20 extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
         panel.render(new Surface20(g), mouseX, mouseY);
     }
 
