@@ -58,6 +58,8 @@ public final class KeybindHarmony {
     private static Object pendingGlobalKey;
     private static int pendingGlobalTicks;
     private static int framesSinceClose;
+    /** Same-tick negative cache so onClick after onSet does not rescan all keybinds for single-action keys. */
+    private static Object lastSingleKey;
 
     private KeybindHarmony() {}
 
@@ -129,14 +131,19 @@ public final class KeybindHarmony {
         }
         if (!down) return false;
         if (key.equals(cancelledKey) || key.equals(swallowedKey)) return true;
-        return tryOpen(key);
+        if (tryOpen(key)) return true;
+        lastSingleKey = key;
+        return false;
     }
 
     /** One press of a key or mouse button is counted. Return true to stop the game from counting it. */
     public static boolean onClick(Object key) {
         if (platform == null || key == null) return false;
         if (key.equals(activeKey) || key.equals(cancelledKey) || key.equals(swallowedKey)) return true;
-        return !isOpen() && tryOpen(key);
+        if (isOpen() || key.equals(lastSingleKey)) return false;
+        if (tryOpen(key)) return true;
+        lastSingleKey = key;
+        return false;
     }
 
     /** Return true to stop the hotbar from moving. */
@@ -154,6 +161,7 @@ public final class KeybindHarmony {
 
     public static void onTick(boolean hasScreen) {
         if (platform == null) return;
+        lastSingleKey = null;
         screenOpen = hasScreen;
         boolean inWorld = platform.inWorld();
         if (hasScreen || !inWorld) {
@@ -161,7 +169,7 @@ public final class KeybindHarmony {
             cancelledKey = null;
             swallowedKey = null;
         }
-        if (pendingRelease != null && --pendingReleaseTicks <= 0) {
+        if (pendingRelease != null && (!inWorld || --pendingReleaseTicks <= 0)) {
             platform.setDown(pendingRelease, false);
             pendingRelease = null;
         }
@@ -170,10 +178,13 @@ public final class KeybindHarmony {
             // No frames are counted while the HUD is hidden (F1), but then the list was not visible either.
             if (!inWorld) {
                 pendingGlobal = null;
+                pendingGlobalKey = null;
             } else if (framesSinceClose > 0 || pendingGlobalTicks > 5) {
                 Object action = pendingGlobal;
+                Object key = pendingGlobalKey;
                 pendingGlobal = null;
-                platform.runGlobal(action, pendingGlobalKey);
+                pendingGlobalKey = null;
+                platform.runGlobal(action, key);
             }
         }
         // Opening chat, the inventory or any screen closes the list and runs nothing.
@@ -343,6 +354,7 @@ public final class KeybindHarmony {
     }
 
     private static void open(Object key, List<Object> found) {
+        lastSingleKey = null;
         activeKey = key;
         actions = found;
         scrolled = false;

@@ -48,6 +48,7 @@ public final class KeybindHarmonyApi {
      * @param example  also draw an example list while closed; meant for HUD editors
      */
     public static void render(Object graphics, float x, float y, float scale, boolean example) {
+        if (!KeybindHarmony.isOpen() && !example) return;
         KeybindHarmony.drawAt(KeybindHarmony.platform().surface(graphics), x, y, scale, example);
     }
 
