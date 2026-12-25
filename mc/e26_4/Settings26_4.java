@@ -1,18 +1,15 @@
 package dev.guardians.keybindharmony.mc;
 
 import dev.guardians.keybindharmony.HarmonyPanel;
-import dev.guardians.keybindharmony.KeybindHarmony;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Settings on Minecraft 26.4, where drawing no longer gets the mouse position. */
+/** Settings on Minecraft 26.4, where the extractor carries the mouse position. */
 final class Settings26_4 extends Screen {
     private final HarmonyPanel panel;
-    private double mouseX = -1;
-    private double mouseY = -1;
 
     Settings26_4(Object parent) {
         super(Component.nullToEmpty("Keybind Harmony"));
@@ -24,25 +21,13 @@ final class Settings26_4 extends Screen {
         panel.resize(width, height);
     }
 
-    /** Without the blur of newer versions: the list is placed on the picture behind this screen. */
+    /** HarmonyPanel draws its own full-screen backdrop without blur. */
     @Override
-    public void extractBackground(GuiGraphicsExtractor g) {
-        if (KeybindHarmony.platform().inWorld()) {
-            g.fill(0, 0, width, height, 0x90101010);
-        } else {
-            super.extractBackground(g);
-        }
-    }
+    public void extractBackground(GuiGraphicsExtractor g) {}
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
-        panel.render(new Surface26(g), mouseX, mouseY);
-    }
-
-    @Override
-    public void mouseMoved(double x, double y) {
-        mouseX = x;
-        mouseY = y;
+        panel.render(new Surface26(g), g.mouseX(), g.mouseY());
     }
 
     @Override
@@ -52,7 +37,6 @@ final class Settings26_4 extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        mouseMoved(event.x(), event.y());
         return panel.mouseDragged(event.x(), event.y());
     }
 

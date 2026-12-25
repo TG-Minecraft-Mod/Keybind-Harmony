@@ -7,10 +7,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -37,6 +36,7 @@ public final class KeybindHarmony {
     private static List<Object> actions = Collections.emptyList();
     private static String keyLabel = "";
     private static List<String> labels = Collections.emptyList();
+    private static HarmonyOverlay.Box activeBox;
     private static int selected;
     private static float smoothSelected;
     private static long openStartNanos;
@@ -184,13 +184,20 @@ public final class KeybindHarmony {
     public static void onHud(Object graphics) {
         if (platform == null) return;
         if (!isOpen()) {
-            framesSinceClose++;
+            if (framesSinceClose < 10) framesSinceClose++;
             return;
         }
         if (externalRenderer.getAsBoolean()) return;
         HarmonySurface g = platform.surface(graphics);
-        HarmonyOverlay.Box box = HarmonyOverlay.measure(platform, config(), keyLabel, labels);
-        drawOpenList(g, HarmonyOverlay.place(box, config(), g.width(), g.height()));
+        drawOpenList(g, HarmonyOverlay.place(openBox(), config(), g.width(), g.height()));
+    }
+
+    private static HarmonyOverlay.Box openBox() {
+        HarmonyConfig c = config();
+        if (activeBox == null || activeBox.rightClickCancels != c.rightClickCancels) {
+            activeBox = HarmonyOverlay.measure(platform, c, keyLabel, labels);
+        }
+        return activeBox;
     }
 
     private static void drawOpenList(HarmonySurface g, HarmonyOverlay.Box box) {
@@ -207,9 +214,7 @@ public final class KeybindHarmony {
 
     /** Unscaled size of the open list, or of the example list while closed. */
     static HarmonyOverlay.Box currentBox() {
-        if (isOpen()) return HarmonyOverlay.measure(platform, config(), keyLabel, labels);
-        Example e = Example.get();
-        return HarmonyOverlay.measure(platform, config(), e.keyLabel, e.labels);
+        return isOpen() ? openBox() : Example.get().box();
     }
 
     static void drawAt(HarmonySurface g, float x, float y, float scale, boolean exampleWhenClosed) {
@@ -243,20 +248,57 @@ public final class KeybindHarmony {
 
     /** True when this action has to wait in the list instead of running on press. */
     public static boolean sharesKey(Object action) {
-        return canOpen() && actionsFor(platform.keyOf(action)).size() >= 2;
+        if (!canOpen()) return false;
+        Object key = platform.keyOf(action);
+        if (key == null || config().ignoredKeys.contains(platform.keyName(key))) return false;
+        int plain = 0;
+        int modified = 0;
+        for (Object candidate : platform.actions()) {
+            if (!key.equals(platform.keyOf(candidate)) || platform.actionName(candidate).startsWith("key.debug.")) continue;
+            if (!platform.usable(candidate)) continue;
+            if (platform.hasModifier(candidate)) {
+                if (++modified >= 2) return true;
+            } else {
+                plain++;
+            }
+        }
+        return modified == 0 && plain >= 2;
     }
 
-    /** What pressing this key can run right now, sorted like the Controls screen. */
+    /** What pressing this key can run right now (when at least two match), sorted like the Controls screen. */
     private static List<Object> actionsFor(Object key) {
         if (key == null || config().ignoredKeys.contains(platform.keyName(key))) return Collections.emptyList();
-        List<Object> all = boundTo(key);
-        List<Object> plain = new ArrayList<>();
-        List<Object> modified = new ArrayList<>();
-        for (Object action : all) {
-            if (platform.usable(action)) (platform.hasModifier(action) ? modified : plain).add(action);
+        Object first = null;
+        List<Object> plain = null;
+        List<Object> modified = null;
+        for (Object action : platform.actions()) {
+            // F3 combos (key.debug.*, since 1.21.9) only act while F3 is held: never list them.
+            if (!key.equals(platform.keyOf(action)) || platform.actionName(action).startsWith("key.debug.")) continue;
+            if (!platform.usable(action)) continue;
+            if (platform.hasModifier(action)) {
+                if (modified == null) modified = new ArrayList<>(4);
+                modified.add(action);
+            } else if (modified == null) {
+                if (first == null) {
+                    first = action;
+                } else {
+                    if (plain == null) {
+                        plain = new ArrayList<>(4);
+                        plain.add(first);
+                    }
+                    plain.add(action);
+                }
+            }
         }
         // Forge runs Ctrl+R instead of R while Ctrl is held.
-        return modified.isEmpty() ? plain : modified;
+        List<Object> chosen = modified != null ? modified : plain;
+        if (chosen == null || chosen.size() < 2) return Collections.emptyList();
+        try {
+            chosen.sort(null);
+        } catch (RuntimeException e) {
+            LOGGER.debug("Actions kept unsorted", e); // a mod's category can be unknown to the game
+        }
+        return chosen;
     }
 
     /** Every action on this key, whether or not it can run now. */
@@ -264,26 +306,29 @@ public final class KeybindHarmony {
         List<Object> out = new ArrayList<>();
         for (Object action : platform.actions()) {
             // F3 combos (key.debug.*, since 1.21.9) only act while F3 is held: never list them.
-            if (!platform.actionName(action).startsWith("key.debug.") && key.equals(platform.keyOf(action))) out.add(action);
+            if (key.equals(platform.keyOf(action)) && !platform.actionName(action).startsWith("key.debug.")) out.add(action);
         }
-        try {
-            out.sort(null);
-        } catch (RuntimeException e) {
-            LOGGER.debug("Actions kept unsorted", e); // a mod's category can be unknown to the game
+        if (out.size() > 1) {
+            try {
+                out.sort(null);
+            } catch (RuntimeException e) {
+                LOGGER.debug("Actions kept unsorted", e); // a mod's category can be unknown to the game
+            }
         }
         return out;
     }
 
     /** Every key with two or more actions, including keys the player switched off. */
     static List<Object> sharedKeys() {
-        Set<Object> keys = new LinkedHashSet<>();
+        Map<Object, Integer> counts = new LinkedHashMap<>();
         for (Object action : platform.actions()) {
             Object key = platform.keyOf(action);
-            if (key != null) keys.add(key);
+            if (key == null || platform.actionName(action).startsWith("key.debug.")) continue;
+            counts.merge(key, 1, Integer::sum);
         }
         List<Object> out = new ArrayList<>();
-        for (Object key : keys) {
-            if (boundTo(key).size() >= 2) out.add(key);
+        for (Map.Entry<Object, Integer> entry : counts.entrySet()) {
+            if (entry.getValue() >= 2) out.add(entry.getKey());
         }
         out.sort((a, b) -> platform.keyName(a).compareTo(platform.keyName(b)));
         return out;
@@ -312,6 +357,7 @@ public final class KeybindHarmony {
             platform.setDown(action, false); // none of the shared actions may stay held
         }
         labels = names;
+        activeBox = HarmonyOverlay.measure(platform, config(), keyLabel, labels);
         smoothSelected = selected;
         openStartNanos = System.nanoTime();
         lastRenderNanos = openStartNanos;
@@ -324,6 +370,7 @@ public final class KeybindHarmony {
         activeKey = null;
         actions = Collections.emptyList();
         labels = Collections.emptyList();
+        activeBox = null;
         if (!run || list.isEmpty() || !picked) return;
         Object chosen = list.get(selected);
         lastPick.put(platform.keyName(key), platform.actionName(chosen));
@@ -353,6 +400,7 @@ public final class KeybindHarmony {
 
         final String keyLabel;
         final List<String> labels = new ArrayList<>();
+        private HarmonyOverlay.Box cachedBox;
 
         private Example() {
             HarmonyPlatform p = platform;
@@ -365,6 +413,14 @@ public final class KeybindHarmony {
             }
             keyLabel = "R";
             Collections.addAll(labels, "Open backpack", "Show map", "Zoom in");
+        }
+
+        HarmonyOverlay.Box box() {
+            HarmonyConfig c = config();
+            if (cachedBox == null || cachedBox.rightClickCancels != c.rightClickCancels) {
+                cachedBox = HarmonyOverlay.measure(platform, c, keyLabel, labels);
+            }
+            return cachedBox;
         }
 
         static Example get() {

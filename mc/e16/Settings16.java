@@ -21,7 +21,6 @@ final class Settings16 extends Screen {
 
     @Override
     public void render(PoseStack g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
         panel.render(new Surface16(g), mouseX, mouseY);
     }
 

@@ -100,6 +100,15 @@ final class Platform12 implements HarmonyPlatform {
             default:
         }
         if (code < 0) return "key.mouse." + (code - MOUSE + 1);
+        switch (code) {
+            case Keyboard.KEY_LSHIFT: return "key.keyboard.left.shift";
+            case Keyboard.KEY_RSHIFT: return "key.keyboard.right.shift";
+            case Keyboard.KEY_LCONTROL: return "key.keyboard.left.control";
+            case Keyboard.KEY_RCONTROL: return "key.keyboard.right.control";
+            case Keyboard.KEY_LMENU: return "key.keyboard.left.alt";
+            case Keyboard.KEY_RMENU: return "key.keyboard.right.alt";
+            default:
+        }
         String name = code < Keyboard.KEYBOARD_SIZE ? Keyboard.getKeyName(code) : null;
         return "key.keyboard." + (name == null ? String.valueOf(code) : name.toLowerCase(Locale.ROOT));
     }

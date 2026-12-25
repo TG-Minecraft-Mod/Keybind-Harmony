@@ -3,8 +3,10 @@ package dev.guardians.keybindharmony;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -17,6 +19,12 @@ public final class HarmonyConfig {
     public static final float MIN_SCALE = 0.5f;
     public static final float MAX_SCALE = 2.0f;
     public static final float MIN_OPACITY = 0.2f;
+
+    private static final String[] EXPECTED_KEYS = {
+            "enabled", "ignoredKeys", "tapRunsLastPick", "invertScroll", "rightClickCancels",
+            "hudPosition", "hudX", "hudY", "scale", "opacity",
+            "backgroundColor", "highlightColor", "textColor", "advancedSettings"
+    };
 
     private static final String DEFAULT_IGNORED = String.join(",",
             "key.keyboard.w", "key.keyboard.a", "key.keyboard.s", "key.keyboard.d",
@@ -53,11 +61,21 @@ public final class HarmonyConfig {
     public static HarmonyConfig load(Path file) {
         HarmonyConfig cfg = new HarmonyConfig();
         Properties p = new Properties();
-        if (Files.exists(file)) {
+        boolean needsSave = !Files.exists(file);
+        if (!needsSave) {
             try (Reader r = Files.newBufferedReader(file)) {
                 p.load(r);
             } catch (IOException | IllegalArgumentException e) {
                 KeybindHarmony.LOGGER.warn("Could not read {}, using defaults", file, e);
+                needsSave = true;
+            }
+        }
+        if (!needsSave) {
+            for (String key : EXPECTED_KEYS) {
+                if (!p.containsKey(key)) {
+                    needsSave = true;
+                    break;
+                }
             }
         }
         cfg.enabled = parseBool(p, "enabled", cfg.enabled);
@@ -74,7 +92,7 @@ public final class HarmonyConfig {
         cfg.highlightColor = parseColor(p.getProperty("highlightColor"), cfg.highlightColor);
         cfg.textColor = parseColor(p.getProperty("textColor"), cfg.textColor);
         cfg.advancedSettings = parseBool(p, "advancedSettings", cfg.advancedSettings);
-        cfg.save(file); // writes missing keys so every option can be seen in the file
+        if (needsSave) cfg.save(file); // writes missing keys so every option can be seen in the file
         return cfg;
     }
 
@@ -94,13 +112,25 @@ public final class HarmonyConfig {
         p.setProperty("highlightColor", String.format(Locale.ROOT, "0x%08X", highlightColor));
         p.setProperty("textColor", String.format(Locale.ROOT, "0x%08X", textColor));
         p.setProperty("advancedSettings", Boolean.toString(advancedSettings));
+        Path tmp = file.resolveSibling(file.getFileName() + ".part");
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer w = Files.newBufferedWriter(file)) {
+            Path parent = file.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            try (Writer w = Files.newBufferedWriter(tmp)) {
                 p.store(w, "Keybind Harmony settings (easier: Mods list > Keybind Harmony > settings)");
+            }
+            try {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
             KeybindHarmony.LOGGER.warn("Could not write {}", file, e);
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+                // Keep the original write error in the log.
+            }
         }
     }
 

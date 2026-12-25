@@ -25,13 +25,26 @@ final class HarmonyOverlay {
     static final class Box {
         final int width;
         final int height;
+        final int keyW;
+        final int keyTextW;
+        final String count;
+        final int countW;
+        final int countTextW;
+        final boolean rightClickCancels;
         float x;
         float y;
         float scale;
 
-        Box(int width, int height) {
+        Box(int width, int height, int keyW, int keyTextW, String count, int countW, int countTextW,
+            boolean rightClickCancels) {
             this.width = width;
             this.height = height;
+            this.keyW = keyW;
+            this.keyTextW = keyTextW;
+            this.count = count;
+            this.countW = countW;
+            this.countTextW = countTextW;
+            this.rightClickCancels = rightClickCancels;
         }
 
         float right() {
@@ -54,13 +67,18 @@ final class HarmonyOverlay {
         int fh = p.lineHeight();
         int maxLabel = 0;
         for (String s : labels) maxLabel = Math.max(maxLabel, p.textWidth(s));
-        int header = keycapWidth(p, keyLabel) + 8 + p.textWidth(TITLE) + 10 + countWidth(p, labels.size());
+        int keyTextW = p.textWidth(keyLabel);
+        int keyW = Math.max(keyTextW, fh) + 10;
+        String count = Integer.toString(labels.size());
+        int countTextW = p.textWidth(count);
+        int countW = countTextW + 8;
+        int header = keyW + 8 + p.textWidth(TITLE) + 10 + countW;
         int hint = p.textWidth(HINT);
         if (config.rightClickCancels) hint = Math.max(hint, p.textWidth(HINT_CANCEL));
         int content = Math.max(MIN_WIDTH, Math.max(maxLabel + 24, Math.max(header, hint)));
         int height = PAD_Y + fh + 6 + HEADER_GAP + 1 + HEADER_GAP + labels.size() * (fh + ROW_PAD_Y * 2)
                 + FOOTER_GAP + footerHeight(fh, config) + PAD_Y - 2;
-        return new Box(content + PAD_X * 2, height);
+        return new Box(content + PAD_X * 2, height, keyW, keyTextW, count, countW, countTextW, config.rightClickCancels);
     }
 
     /** Applies size and position, and keeps the whole list on the screen. */
@@ -93,21 +111,22 @@ final class HarmonyOverlay {
         float ease = 1.0f - inv * inv * inv;
         g.push(box.x + (1.0f - ease) * -6.0f, box.y, box.scale);
         try {
-            drawContent(g, p, config, box.width, box.height, keyLabel, labels, selected, smoothSel,
+            drawContent(g, p, config, box, keyLabel, labels, selected, smoothSel,
                     ease * Shapes.clamp(config.opacity, 0f, 1f));
         } finally {
             g.pop();
         }
     }
 
-    private static void drawContent(HarmonySurface g, HarmonyPlatform p, HarmonyConfig config, int width, int height,
+    private static void drawContent(HarmonySurface g, HarmonyPlatform p, HarmonyConfig config, Box box,
                                     String keyLabel, List<String> labels, int selected, float smoothSel, float a) {
+        int width = box.width;
+        int height = box.height;
         int fh = p.lineHeight();
         int rowH = fh + ROW_PAD_Y * 2;
-        int keyW = keycapWidth(p, keyLabel);
+        int keyW = box.keyW;
         int keyH = fh + 6;
-        String count = Integer.toString(labels.size());
-        int countW = countWidth(p, labels.size());
+        int countW = box.countW;
 
         int accent = Shapes.scaleAlpha(config.highlightColor, a);
         int accentSoft = Shapes.withAlpha(config.highlightColor, 0x2E * a);
@@ -125,11 +144,11 @@ final class HarmonyOverlay {
         // Header: [key]  Keybinds  [count]
         Shapes.box(g, PAD_X, PAD_Y, PAD_X + keyW, PAD_Y + keyH, KEYCAP_RADIUS, Shapes.withAlpha(config.highlightColor, 0x26 * a));
         Shapes.outline(g, PAD_X, PAD_Y, PAD_X + keyW, PAD_Y + keyH, KEYCAP_RADIUS, accentBorder);
-        Shapes.text(g, keyLabel, PAD_X + (keyW - p.textWidth(keyLabel)) / 2, PAD_Y + 3, accent);
+        Shapes.text(g, keyLabel, PAD_X + (keyW - box.keyTextW) / 2, PAD_Y + 3, accent);
         Shapes.text(g, TITLE, PAD_X + keyW + 7, PAD_Y + 3, textCol);
         int cx = width - PAD_X - countW;
         Shapes.box(g, cx, PAD_Y + 1, cx + countW, PAD_Y + keyH - 1, KEYCAP_RADIUS, Shapes.withAlpha(0xFFFFFF, 0x14 * a));
-        Shapes.text(g, count, cx + (countW - p.textWidth(count)) / 2, PAD_Y + 3, mutedCol);
+        Shapes.text(g, box.count, cx + (countW - box.countTextW) / 2, PAD_Y + 3, mutedCol);
 
         int divY = PAD_Y + keyH + HEADER_GAP;
         g.fill(PAD_X, divY, width - PAD_X, divY + 1, Shapes.withAlpha(0xFFFFFF, 0x1A * a));
@@ -149,14 +168,6 @@ final class HarmonyOverlay {
         int footY = listY + labels.size() * rowH + FOOTER_GAP;
         Shapes.text(g, HINT, PAD_X, footY, mutedCol);
         if (config.rightClickCancels) Shapes.text(g, HINT_CANCEL, PAD_X, footY + fh + 2, mutedCol);
-    }
-
-    private static int keycapWidth(HarmonyPlatform p, String keyLabel) {
-        return Math.max(p.textWidth(keyLabel), p.lineHeight()) + 10;
-    }
-
-    private static int countWidth(HarmonyPlatform p, int count) {
-        return p.textWidth(Integer.toString(count)) + 8;
     }
 
     private static int footerHeight(int fh, HarmonyConfig config) {
