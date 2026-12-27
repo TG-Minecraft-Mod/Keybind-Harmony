@@ -24,22 +24,12 @@ A client-side Minecraft mod for Fabric, Quilt, Forge and NeoForge, from Minecraf
 ![Put it anywhere](docs/images/gallery-6-move.png)
 *Put it anywhere — drag the list to its new place and scroll to resize it.*
 
-## Install
+## Pack before you go
 
 1. Download the JAR that matches your loader and Minecraft version from [Releases](../../releases).
 2. Put that one JAR in your client's `mods` folder.
 
-| Your loader | Minecraft | File name contains |
-|---|---|---|
-| Fabric or Quilt | 26.1 and above | `fabric-quilt` and `mc26.1` |
-| Fabric or Quilt | 1.14 to 1.21.11 | `fabric-quilt` and `mc1.14-1.21.11` |
-| NeoForge | 1.20.2 and above | `neoforge` |
-| Forge | 1.20.6 and above | `forge` and `mc1.20.6` |
-| Forge | 1.17.1 to 1.20.4 | `forge` and `mc1.17.1-1.20.4` |
-| Forge | 1.15.2 to 1.16.5 | `forge` and `mc1.15.2-1.16.5` |
-| Forge | 1.12.2 | `forge` and `mc1.12.2` |
-
-Fabric API and QSL are not needed. Servers do not need the mod. On Fabric and Quilt, [Mod Menu](https://modrinth.com/mod/modmenu) adds the settings button.
+Works on: **Client only** (no Fabric API, QSL, or server install required; on Fabric and Quilt, [Mod Menu](https://modrinth.com/mod/modmenu) adds the settings button).
 
 ## Use
 
