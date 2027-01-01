@@ -176,7 +176,8 @@ public final class KeybindHarmony {
         if (pendingGlobal != null) {
             pendingGlobalTicks++;
             // No frames are counted while the HUD is hidden (F1), but then the list was not visible either.
-            if (!inWorld) {
+            // Never capture chat or a menu opened during the delay after release.
+            if (hasScreen || !inWorld) {
                 pendingGlobal = null;
                 pendingGlobalKey = null;
             } else if (framesSinceClose > 0 || pendingGlobalTicks > 5) {
